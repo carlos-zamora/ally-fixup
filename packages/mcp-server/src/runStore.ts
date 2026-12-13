@@ -265,8 +265,11 @@ export async function writeArtifact(root: string, runId: string, name: string, d
 }
 
 export async function readArtifact(root: string, runId: string, ref: string): Promise<string> {
-  const abs = path.resolve(runDir(root, runId), ref);
-  if (!abs.startsWith(path.resolve(runDir(root, runId)))) throw new Error(`Invalid store ref: ${ref}`);
+  const dir = path.resolve(runDir(root, runId));
+  const abs = path.resolve(dir, ref);
+  // A prefix check is not enough: runs/<id>1/ starts with runs/<id> too.
+  const rel = path.relative(dir, abs);
+  if (rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) throw new Error(`Invalid store ref: ${ref}`);
   return readFile(abs, "utf8");
 }
 

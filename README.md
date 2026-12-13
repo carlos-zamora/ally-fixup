@@ -44,6 +44,7 @@ Snippets pane when you open a tab in this folder.
 - **Source maps** (§4.6) are not used yet. Web mapping relies on framework dev metadata
   (React `_debugSource` / `_debugStack`, Vue `__file`, Angular `ng.getOwningComponent`,
   Svelte `__svelte_meta`) and on attribute, text and markup search. Run dev builds.
+- `scan_static` uses a11y lint plugins the project already has. It does not add them.
 
 ## Licence
 

@@ -23,11 +23,11 @@ Suggestions UI, opened from this folder).
 ## Layout
 
 - `packages/mcp-server/src/`
-  - `pipeline/`: tool implementations. `context.ts` (runs), `triage.ts` (normalize,
-    group, locate, decisions).
+  - `pipeline/`: tool implementations. `context.ts` (runs), `scan.ts`, `triage.ts`
+    (normalize, group, locate, decisions).
   - `git.ts`: the **only** place git runs. `runStore.ts`: `.a11y-fixup/runs/<id>/run.json` + artifacts.
   - `locate.ts` (§4.6 strategies), `group.ts` (D1), `normalize.ts`, `rules.ts` (fix classes,
-    WCAG maps, by-hand checks), `detect.ts`, `sidecar.ts`, `report/status.ts`.
+    WCAG maps, by-hand checks), `detect.ts`, `targets.ts`, `sidecar.ts`, `report/status.ts`.
 - `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
   **inside the page** and must stay self-contained (no imports, no closures).
 
