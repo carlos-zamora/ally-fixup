@@ -64,6 +64,8 @@ describe.skipIf(!enabled)("end-to-end: WPF fixture", () => {
     runId = scan.runId;
     expect(scan.scans[0].errors).toBeGreaterThanOrEqual(3);
     expect(scan.scans[0].a11ytest).toMatch(/\.a11ytest$/);
+    expect(scan.scans[0].window).toMatchObject({ untrustedData: expect.stringContaining("Fixture Notes") }); // the title comes from the app
+    expect(scan.scans[0].error).toBeUndefined();
     await call("stop_target", { targetId: t.targetId });
     await call("normalize_findings", { runId });
     const g = await call("group_findings", { runId });
