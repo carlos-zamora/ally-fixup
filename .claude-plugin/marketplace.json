@@ -1,0 +1,19 @@
+{
+  "name": "a11y-fixup",
+  "owner": {
+    "name": "a11y-fixup contributors"
+  },
+  "metadata": {
+    "description": "Find and fix accessibility issues in web (axe-core) and Windows desktop (Axe.Windows) apps: one verified, cherry-pickable commit per fix group, plus a report of what is fixed, open, and to test by hand."
+  },
+  "plugins": [
+    {
+      "name": "a11y-fixup",
+      "source": "./adapters/claude-code",
+      "description": "Find and fix accessibility issues in web (axe-core) and Windows desktop (Axe.Windows) apps: one verified, cherry-pickable commit per fix group, plus a report of what is fixed, open, and to test by hand.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "category": "accessibility"
+    }
+  ]
+}

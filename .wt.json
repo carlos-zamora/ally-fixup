@@ -8,7 +8,7 @@
     },
     {
       "name": "a11y-fixup: build",
-      "description": "Compile engine-web and mcp-server, emit JSON Schemas.",
+      "description": "Regenerate adapters, compile engine-web and mcp-server, emit JSON Schemas.",
       "input": "npm run build\r"
     },
     {
@@ -20,6 +20,16 @@
       "name": "a11y-fixup: test one file",
       "description": "Run a single test file. Type the file name, then Enter. Run the build snippet first if the test uses dist/.",
       "input": "npx vitest run packages/mcp-server/test/"
+    },
+    {
+      "name": "a11y-fixup: regenerate adapters",
+      "description": "Render agents-src/ into adapters/ and src/generated/prompts.ts.",
+      "input": "npm run gen\r"
+    },
+    {
+      "name": "a11y-fixup: check generated files",
+      "description": "Fail if adapters/ or generated prompts are stale (CI runs this).",
+      "input": "npm run gen:check\r"
     },
     {
       "name": "a11y-fixup: licence check",

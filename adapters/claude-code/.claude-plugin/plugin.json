@@ -1,0 +1,17 @@
+{
+  "name": "a11y-fixup",
+  "version": "0.1.0",
+  "description": "Find and fix accessibility issues in web (axe-core) and Windows desktop (Axe.Windows) apps: one verified, cherry-pickable commit per fix group, plus a report of what is fixed, open, and to test by hand.",
+  "author": {
+    "name": "a11y-fixup contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "accessibility",
+    "a11y",
+    "wcag",
+    "axe-core",
+    "axe-windows",
+    "mcp"
+  ]
+}
