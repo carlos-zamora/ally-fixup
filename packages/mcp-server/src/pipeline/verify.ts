@@ -174,6 +174,11 @@ function compare(group: FixGroup, allOriginalIds: Set<string>, rescan: Finding[]
   return { remaining, introduced };
 }
 
+/** A note that quotes re-scan errors (they can quote the page or window): redacted and marked as data for the model. */
+function scannedNote(note: string | undefined) {
+  return untrusted(redactSnippet(note, 1500));
+}
+
 /** A finding's selector or UIA path for the model: built from the scanned app, so redacted and marked as data. */
 function scannedSelector(f: Finding) {
   return untrusted(redactSnippet(f.location.selector ?? f.location.uiaPath));
@@ -286,7 +291,7 @@ async function verifyGroup(run: RunState, groupId: string) {
     stillFailing: rescan.findings
       .filter((f) => remaining.includes(f.id))
       .map((f) => ({ id: f.id, rule: f.ruleId, selector: scannedSelector(f), failureSummary: untrusted(redactSnippet(f.failureSummary, 600)) })),
-    note: verification.note,
+    note: scannedNote(verification.note),
     next: verification.clean ? (commit ? "done" : "run_project_checks, then git_commit_fix") : "Send the remaining findings back to the fixer, or record a status with the reason.",
   };
 }
@@ -333,7 +338,7 @@ async function verifyIntegration(run: RunState) {
   return {
     scope: "integration",
     verified: Object.keys(results).length,
-    results: Object.entries(results).map(([groupId, v]) => ({ groupId, clean: v.clean, remaining: v.remaining.length, introduced: v.introduced.length, note: v.note })),
+    results: Object.entries(results).map(([groupId, v]) => ({ groupId, clean: v.clean, remaining: v.remaining.length, introduced: v.introduced.length, note: scannedNote(v.note) })),
   };
 }
 
@@ -372,7 +377,7 @@ async function verifyFinal(run: RunState) {
     scope: "final",
     remaining: remaining.length,
     regressions: regressions.map((f) => ({ id: f.id, rule: f.ruleId, where: f.location.route ?? f.location.window, selector: scannedSelector(f) })),
-    note: failed.length ? `Not re-scanned: ${failed.join("; ")}` : undefined,
+    note: scannedNote(failed.length ? `Not re-scanned: ${failed.join("; ")}` : undefined),
   };
 }
 
