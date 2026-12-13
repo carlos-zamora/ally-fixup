@@ -4,7 +4,7 @@ import path from "node:path";
 import { scanWeb, tagsFor, type WebScanResult, type WebStep } from "@a11y-fixup/engine-web";
 import { artifactPath, runDir, updateRun, writeArtifact, type RunState, type ScanRecord } from "../runStore.js";
 import { getSidecar, type WinScanResult, type WinStep } from "../sidecar.js";
-import { getTarget, registerWindowsTarget, type WebTarget } from "../targets.js";
+import { canonicalPath, getTarget, registerWindowsTarget, relativeInside, type WebTarget } from "../targets.js";
 import { run as runProc } from "../util/proc.js";
 import { toPosix } from "../util/text.js";
 import { ensureRun, type RunRef } from "./context.js";
@@ -73,8 +73,8 @@ export async function scanWebTool(input: ScanWebInput) {
       ...r.targets.web,
       baseUrl,
       startCommand: target?.command ?? r.targets.web?.startCommand,
-      staticDir: target?.staticDir ? toPosix(path.relative(r.root, target.staticDir)) : r.targets.web?.staticDir,
-      appDir: target?.cwd ? toPosix(path.relative(r.root, target.cwd)) : (r.targets.web?.appDir ?? r.appDir),
+      staticDir: target?.staticDir ? toPosix(path.relative(canonicalPath(r.root), target.staticDir)) : r.targets.web?.staticDir,
+      appDir: target?.cwd ? toPosix(path.relative(canonicalPath(r.root), target.cwd)) : (r.targets.web?.appDir ?? r.appDir),
       storageStatePath: input.storageStatePath,
     };
   });
@@ -146,7 +146,8 @@ export async function scanWindowsTool(input: ScanWindowsInput) {
     }
     for (const s of input.states ?? []) if (!r.plan.windowsStates.some((x) => x.name === s.name)) r.plan.windowsStates.push(s);
     for (const s of input.skipped ?? []) if (!r.plan.skipped.some((x) => x.item === s.item)) r.plan.skipped.push(s);
-    const relExe = exe && path.resolve(exe).toLowerCase().startsWith(r.root.toLowerCase()) ? toPosix(path.relative(r.root, exe)) : exe;
+    const inside = exe ? relativeInside(r.root, exe) : undefined;
+    const relExe = inside !== undefined ? toPosix(inside) : exe;
     r.targets.windows = {
       ...r.targets.windows,
       exe: relExe ?? r.targets.windows?.exe,

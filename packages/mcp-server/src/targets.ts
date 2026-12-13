@@ -4,11 +4,32 @@
  * the built-in static file server. Windows: an exe or AUMID via the sidecar.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, realpathSync, statSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { killTree } from "./util/proc.js";
+
+/**
+ * Long, symlink-free form of a path. On Windows this expands 8.3 short names
+ * (C:\Users\RUNNER~1\...), so paths from git, os.tmpdir() and the host compare equal.
+ */
+export function canonicalPath(p: string): string {
+  const abs = path.resolve(p);
+  try {
+    return realpathSync.native(abs);
+  } catch {
+    // Not there (yet): canonicalise the nearest existing parent.
+    const parent = path.dirname(abs);
+    return parent === abs ? abs : path.join(canonicalPath(parent), path.basename(abs));
+  }
+}
+
+/** `p` relative to `root`, or undefined when `p` is not inside `root`. */
+export function relativeInside(root: string, p: string): string | undefined {
+  const rel = path.relative(canonicalPath(root), canonicalPath(p));
+  return rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel) ? undefined : rel;
+}
 
 export interface WebTarget {
   id: string;
@@ -134,7 +155,7 @@ export interface LaunchWebOptions {
 export async function launchWeb(opts: LaunchWebOptions): Promise<WebTarget> {
   const id = `t${++counter}`;
   if (opts.staticDir !== undefined) {
-    const dir = path.resolve(opts.cwd, opts.staticDir);
+    const dir = canonicalPath(path.resolve(opts.cwd, opts.staticDir));
     const { server, url } = await startStaticServer(dir);
     const t: WebTarget = { id, kind: "web", url, staticDir: dir, server, output: "" };
     targets.set(id, t);
@@ -159,7 +180,7 @@ export async function launchWeb(opts: LaunchWebOptions): Promise<WebTarget> {
     env: { ...process.env, BROWSER: "none", FORCE_COLOR: "0", NO_COLOR: "1", CI: "1", ...opts.env },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  const t: WebTarget = { id, kind: "web", url: opts.url ?? "", cwd: opts.cwd, command: opts.command, proc, output: "" };
+  const t: WebTarget = { id, kind: "web", url: opts.url ?? "", cwd: canonicalPath(opts.cwd), command: opts.command, proc, output: "" };
   targets.set(id, t);
   let announced: string | undefined;
   const onData = (d: Buffer) => {

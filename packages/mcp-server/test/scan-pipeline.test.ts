@@ -4,7 +4,7 @@
  * prints wins, and a port that was already taken is never trusted), and a real
  * scan of the plain HTML fixture stored in the run.
  */
-import { rmSync, writeFileSync } from "node:fs";
+import { realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
@@ -14,7 +14,7 @@ import { startRun } from "../src/pipeline/context.js";
 import { scanStaticTool, scanWebTool } from "../src/pipeline/scan.js";
 import { normalizeTool } from "../src/pipeline/triage.js";
 import { loadRun } from "../src/runStore.js";
-import { getTarget, launchWeb, listTargets, stopTarget } from "../src/targets.js";
+import { getTarget, launchWeb, listTargets, relativeInside, stopTarget } from "../src/targets.js";
 import { removeRepo, tempRepo } from "./helpers.js";
 
 const hasBrowser = await isBrowserInstalled("chromium");
@@ -72,7 +72,8 @@ describe("launch_target: built-in static server", () => {
     try {
       expect([403, 404]).toContain(await rawGet(t.url, `/%2e%2e/${path.basename(secret)}`)); // the URL parser resolves this one first
       expect(await rawGet(t.url, `/..%2f${path.basename(secret)}`)).toBe(403);
-      expect(await rawGet(t.url, `/..%5c${path.basename(secret)}`)).toBe(403);
+      // A backslash separates paths only on Windows; elsewhere it is part of a (missing) file name.
+      expect([403, 404]).toContain(await rawGet(t.url, `/..%5c${path.basename(secret)}`));
     } finally {
       rmSync(secret, { force: true });
     }
@@ -81,6 +82,28 @@ describe("launch_target: built-in static server", () => {
     await stopTarget(t.id);
     expect(await answers(t.url)).toBe(false);
     expect(() => getTarget(t.id)).toThrow(/Unknown target/);
+  });
+});
+
+describe("paths", () => {
+  it("records the same folder however the repository path is spelled (junctions, symlinks, Windows 8.3 names)", async () => {
+    const r = repo();
+    const alias = `${r}-alias`;
+    symlinkSync(r, alias, process.platform === "win32" ? "junction" : "dir");
+    try {
+      const t = await launchWeb({ staticDir: "", cwd: alias });
+      expect(t.staticDir).toBe(realpathSync.native(r));
+      expect(relativeInside(r, path.join(alias, "bin", "App.exe"))).toBe(path.join("bin", "App.exe"));
+    } finally {
+      rmSync(alias, { recursive: false, force: true });
+    }
+  });
+
+  it("does not treat a sibling folder with the same prefix as inside the repository", () => {
+    const r = repo();
+    expect(relativeInside(r, r)).toBe("");
+    expect(relativeInside(r, `${r}2${path.sep}bin${path.sep}App.exe`)).toBeUndefined();
+    expect(relativeInside(r, path.dirname(r))).toBeUndefined();
   });
 });
 
