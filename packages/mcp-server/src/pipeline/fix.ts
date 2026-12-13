@@ -32,16 +32,25 @@ function findGroup(run: RunState, id: string): FixGroup {
   return g;
 }
 
-/** Dependencies of a group, transitively, dependencies first. */
-export function dependencyChain(run: RunState, groupId: string, seen = new Set<string>()): string[] {
-  const g = findGroup(run, groupId);
+/**
+ * Dependencies of a group, transitively, dependencies first, each once (a shared
+ * dependency in a diamond is listed once). Throws on a cycle.
+ */
+export function dependencyChain(run: RunState, groupId: string): string[] {
   const out: string[] = [];
-  for (const dep of g.dependsOn ?? []) {
-    if (seen.has(dep)) throw new Error(`Dependency cycle through ${dep}`);
-    seen.add(dep);
-    for (const d of dependencyChain(run, dep, seen)) if (!out.includes(d)) out.push(d);
-    if (!out.includes(dep)) out.push(dep);
-  }
+  // `path` is the chain from groupId to the current group: a cycle is a dependency already on it.
+  const visit = (id: string, path: string[]) => {
+    for (const dep of findGroup(run, id).dependsOn ?? []) {
+      if (path.includes(dep)) {
+        const cycle = [...path.slice(path.indexOf(dep)), dep].join(" -> ");
+        throw new Error(`Dependency cycle: ${cycle}. Groups in a cycle cannot be committed separately: merge them with record_decision merge.`);
+      }
+      if (out.includes(dep)) continue;
+      visit(dep, [...path, dep]);
+      out.push(dep);
+    }
+  };
+  visit(groupId, [groupId]);
   return out;
 }
 
