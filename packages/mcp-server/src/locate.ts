@@ -9,7 +9,12 @@ import path from "node:path";
 import { listFiles } from "./git.js";
 import type { Finding, SourceCandidate } from "./model.js";
 import { PAGE_LEVEL_RULES } from "./rules.js";
-import { escapeRegExp, toPosix } from "./util/text.js";
+import { escapeRegExp, redactSnippet, toPosix } from "./util/text.js";
+
+/** A scanned value (text, id, label, class, name, title) quoted in evidence: length-limited and redacted. */
+function q(value: string | undefined, max = 80): string {
+  return redactSnippet(value, max) ?? "";
+}
 
 const WEB_EXT = /\.(html?|jsx|tsx|js|ts|mjs|vue|svelte|astro|cshtml|razor|hbs|handlebars|ejs|njk|liquid|php|erb|jinja2?|j2|twig|mustache|pug)$/i;
 const WIN_EXT = /\.(xaml|cs|vb|rc|resx)$/i;
@@ -158,10 +163,11 @@ async function locateWeb(f: Finding, index: FileIndex, appDir: string, acc: Acc)
   if (hintFile) {
     frameworkFile = resolveHintFile(index, hintFile);
     if (frameworkFile) {
-      const via = str("via") ?? "framework";
+      // `via` names the strategy and is returned as one; the page could spoof it, so keep only our own format.
+      const via = /^[a-z0-9]+:[\w$]+$/i.test(str("via") ?? "") ? str("via")! : "framework";
       const line = typeof h.line === "number" ? h.line : undefined;
       const conf = via === "react:_debugSource" || via === "svelte:__svelte_meta" ? 0.9 : via === "react:_debugStack" ? 0.75 : 0.7;
-      add(acc, frameworkFile, conf, `${via} → ${frameworkFile}${line ? ":" + line : ""}${str("componentName") ? ` (component ${str("componentName")})` : ""}`, via, line);
+      add(acc, frameworkFile, conf, `${via} → ${frameworkFile}${line ? ":" + line : ""}${str("componentName") ? ` (component ${q(str("componentName"))})` : ""}`, via, line);
     }
   }
   // 2. Angular: component class → template.
@@ -174,12 +180,12 @@ async function locateWeb(f: Finding, index: FileIndex, appDir: string, acc: Acc)
       if (tpl) {
         const tplFile = toPosix(path.posix.normalize(path.posix.join(path.posix.dirname(tsFile), tpl)));
         if (index.files.includes(tplFile)) {
-          add(acc, tplFile, 0.7, `Angular component ${comp} → templateUrl ${tplFile}`, "angular:getOwningComponent");
+          add(acc, tplFile, 0.7, `Angular component ${q(comp)} → templateUrl ${tplFile}`, "angular:getOwningComponent");
           frameworkFile = tplFile;
           continue;
         }
       }
-      add(acc, tsFile, 0.6, `Angular component ${comp} defined in ${tsFile} (inline template)`, "angular:getOwningComponent");
+      add(acc, tsFile, 0.6, `Angular component ${q(comp)} defined in ${tsFile} (inline template)`, "angular:getOwningComponent");
       frameworkFile = tsFile;
     }
   }
@@ -218,21 +224,21 @@ async function locateWeb(f: Finding, index: FileIndex, appDir: string, acc: Acc)
 
   // 5. Unique attributes, then text, then distinctive classes.
   const id = str("id");
-  if (id) await grepToken(index, acc, id, attrPatterns("\\bid", id), 0.7 * scale, `id="${id}"`, "grep:id", WEB_EXT, within);
+  if (id) await grepToken(index, acc, id, attrPatterns("\\bid", id), 0.7 * scale, `id="${q(id)}"`, "grep:id", WEB_EXT, within);
   const testId = str("testId");
-  if (testId) await grepToken(index, acc, testId, attrPatterns("data-test(?:id|-id)?", testId), 0.75 * scale, `data-testid="${testId}"`, "grep:data-testid", WEB_EXT, within);
+  if (testId) await grepToken(index, acc, testId, attrPatterns("data-test(?:id|-id)?", testId), 0.75 * scale, `data-testid="${q(testId)}"`, "grep:data-testid", WEB_EXT, within);
   const nameAttr = str("nameAttr");
-  if (nameAttr) await grepToken(index, acc, nameAttr, attrPatterns("\\bname", nameAttr), 0.6 * scale, `name="${nameAttr}"`, "grep:name", WEB_EXT, within);
+  if (nameAttr) await grepToken(index, acc, nameAttr, attrPatterns("\\bname", nameAttr), 0.6 * scale, `name="${q(nameAttr)}"`, "grep:name", WEB_EXT, within);
   const aria = str("ariaLabel");
-  if (aria) await grepToken(index, acc, aria, attrPatterns("aria-label", aria), 0.6 * scale, `aria-label="${aria}"`, "grep:aria-label", WEB_EXT, within);
+  if (aria) await grepToken(index, acc, aria, attrPatterns("aria-label", aria), 0.6 * scale, `aria-label="${q(aria)}"`, "grep:aria-label", WEB_EXT, within);
   const text = str("text");
   if (text && text.length >= 3 && !/^[\d\s.,:%$€£-]+$/.test(text)) {
     const needle = text.slice(0, 40);
-    await grepToken(index, acc, needle, new RegExp(escapeRegExp(needle)), 0.5 * scale, `Text "${needle}"`, "grep:text", WEB_EXT, within);
+    await grepToken(index, acc, needle, new RegExp(escapeRegExp(needle)), 0.5 * scale, `Text "${q(needle)}"`, "grep:text", WEB_EXT, within);
   }
   const classes = Array.isArray(h.classes) ? (h.classes as string[]).filter((c) => c.length >= 4 && !UTILITY_CLASS.test(c)) : [];
   for (const c of classes.slice(0, 3)) {
-    await grepToken(index, acc, c, new RegExp(`(class(Name)?\\s*=\\s*\\{?\\s*["'\`][^"'\`]*\\b${escapeRegExp(c)}\\b|\\.${escapeRegExp(c)}\\b)`), 0.35 * scale, `class "${c}"`, "grep:class", WEB_EXT, within);
+    await grepToken(index, acc, c, new RegExp(`(class(Name)?\\s*=\\s*\\{?\\s*["'\`][^"'\`]*\\b${escapeRegExp(c)}\\b|\\.${escapeRegExp(c)}\\b)`), 0.35 * scale, `class "${q(c)}"`, "grep:class", WEB_EXT, within);
   }
 
   // 6. For plain HTML routes, the route's own file is a strong prior.
@@ -290,9 +296,9 @@ async function locateWindows(f: Finding, index: FileIndex, acc: Acc): Promise<vo
 
   if (autoId && !/^\d+$/.test(autoId)) {
     const e = escapeRegExp(autoId);
-    await grepToken(index, acc, autoId, new RegExp(`(x:Name|\\bName|AutomationProperties\\.AutomationId)\\s*=\\s*"${e}"`), 0.85, `AutomationId "${autoId}" ↔ x:Name / AutomationProperties.AutomationId`, "xaml:x:Name", XAML);
-    await grepToken(index, acc, autoId, new RegExp(`(this\\.${e}\\s*=\\s*new\\b|\\.Name\\s*=\\s*"${e}")`), 0.85, `AutomationId "${autoId}" ↔ WinForms control Name`, "winforms:Designer", DESIGNER);
-    if (!acc.size) await grepToken(index, acc, autoId, new RegExp(`AutomationId\\s*[=,(]\\s*"${e}"|"${e}"`), 0.5, `AutomationId "${autoId}" in code`, "grep:automationId", CS);
+    await grepToken(index, acc, autoId, new RegExp(`(x:Name|\\bName|AutomationProperties\\.AutomationId)\\s*=\\s*"${e}"`), 0.85, `AutomationId "${q(autoId)}" ↔ x:Name / AutomationProperties.AutomationId`, "xaml:x:Name", XAML);
+    await grepToken(index, acc, autoId, new RegExp(`(this\\.${e}\\s*=\\s*new\\b|\\.Name\\s*=\\s*"${e}")`), 0.85, `AutomationId "${q(autoId)}" ↔ WinForms control Name`, "winforms:Designer", DESIGNER);
+    if (!acc.size) await grepToken(index, acc, autoId, new RegExp(`AutomationId\\s*[=,(]\\s*"${e}"|"${e}"`), 0.5, `AutomationId "${q(autoId)}" in code`, "grep:automationId", CS);
   } else if (/^\d+$/.test(autoId)) {
     // Win32: AutomationId is the control ID; look it up in resource scripts.
     await grepToken(index, acc, autoId, new RegExp(`\\b${autoId}\\b`), 0.3, `Control ID ${autoId} in resource script`, "win32:rc", /\.(rc|h)$/i);
@@ -300,9 +306,9 @@ async function locateWindows(f: Finding, index: FileIndex, acc: Acc): Promise<vo
 
   if (name) {
     const e = escapeRegExp(name);
-    await grepToken(index, acc, name, new RegExp(`(Content|Text|Header|Title|AutomationProperties\\.Name|ToolTip(Service\\.ToolTip)?|PlaceholderText|Label)\\s*=\\s*"${e}"`), 0.55, `Name "${name}" ↔ Content/Text/Header`, "xaml:content", XAML);
-    await grepToken(index, acc, name, new RegExp(`\\.(Text|AccessibleName)\\s*=\\s*"${e}"`), 0.55, `Name "${name}" ↔ WinForms Text`, "winforms:text", DESIGNER);
-    await grepToken(index, acc, name, new RegExp(`"${e}"`), 0.3, `Name "${name}" in resource script`, "win32:rc", /\.rc$/i);
+    await grepToken(index, acc, name, new RegExp(`(Content|Text|Header|Title|AutomationProperties\\.Name|ToolTip(Service\\.ToolTip)?|PlaceholderText|Label)\\s*=\\s*"${e}"`), 0.55, `Name "${q(name)}" ↔ Content/Text/Header`, "xaml:content", XAML);
+    await grepToken(index, acc, name, new RegExp(`\\.(Text|AccessibleName)\\s*=\\s*"${e}"`), 0.55, `Name "${q(name)}" ↔ WinForms Text`, "winforms:text", DESIGNER);
+    await grepToken(index, acc, name, new RegExp(`"${e}"`), 0.3, `Name "${q(name)}" in resource script`, "win32:rc", /\.rc$/i);
   }
 
   // No usable identity: find the window's view and unnamed elements of the same control type.
@@ -320,7 +326,7 @@ async function locateWindows(f: Finding, index: FileIndex, acc: Acc): Promise<vo
         const attrs = m[2] ?? "";
         if (!/(AutomationProperties\.Name|Content|Text|Header|x:Name|AutomationProperties\.LabeledBy)\s*=/.test(attrs)) unnamed.push(lineOf(text, m.index ?? 0));
       }
-      if (unnamed.length === 1) add(acc, view, 0.6, `Only unnamed <${tags[0]}> in ${view}:${unnamed[0]} (window "${title ?? "?"}")`, "xaml:control-type", unnamed[0]);
+      if (unnamed.length === 1) add(acc, view, 0.6, `Only unnamed <${tags[0]}> in ${view}:${unnamed[0]} (window "${title ? q(title, 120) : "?"}")`, "xaml:control-type", unnamed[0]);
       else if (unnamed.length > 1) add(acc, view, 0.35, `${unnamed.length} unnamed <${tags[0]}> elements in ${view} (lines ${unnamed.slice(0, 6).join(", ")})`, "xaml:control-type", unnamed[0]);
     }
     if (!acc.size) {

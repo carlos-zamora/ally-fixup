@@ -7,7 +7,7 @@ import { foldStaticIntoRuntime, mergeFindings, staticFindings, webFindings, wind
 import { CONTENT_RULES, MANUAL_CHECKS_BY_RULE, VISUAL_RULES } from "../rules.js";
 import { listRuns, loadRun, loadStoreState, logDecision, readArtifact, saveStoreState, updateRun, type RunState } from "../runStore.js";
 import type { WinScanResult } from "../sidecar.js";
-import { untrusted } from "../util/text.js";
+import { redactSnippet, untrusted } from "../util/text.js";
 import { computeStatus } from "../report/status.js";
 import { requireRun, resolveRoot, type RunRef } from "./context.js";
 
@@ -41,10 +41,20 @@ export async function normalizeTool(input: RunRef & { runId: string; refs?: stri
       duplicatesDropped: duplicates,
       totalFindings: run.findings.length,
       byRule: [...byRule.entries()].sort((a, b) => b[1] - a[1]).map(([rule, count]) => ({ rule, count })),
-      failedTargets: run.coverage.failed,
+      failedTargets: failedView(run.coverage.failed),
       next: "group_findings",
     };
   });
+}
+
+/** Scanned-app text for the model: length-limited, secrets redacted, marked as data. */
+function scanned(text: string | undefined, max?: number) {
+  return untrusted(redactSnippet(text, max));
+}
+
+/** Failed targets: the error text comes from the browser / sidecar and can quote the page. */
+function failedView(failed: RunState["coverage"]["failed"]) {
+  return failed.map((f) => ({ ...f, error: scanned(f.error) }));
 }
 
 function groupSummary(run: RunState, g: FixGroup) {
@@ -134,10 +144,11 @@ function findingView(f: Finding) {
     helpUrl: f.helpUrl,
     failureSummary: untrusted(f.failureSummary),
     where: { route: f.location.route, window: f.location.window, state: f.location.state },
-    selector: f.location.selector,
-    uia: f.location.uiaPath || f.location.automationId ? { path: f.location.uiaPath, automationId: f.location.automationId, controlType: f.location.controlType, name: untrusted(f.location.name) } : undefined,
+    selector: scanned(f.location.selector, 300),
+    uia: f.location.uiaPath || f.location.automationId ? { path: scanned(f.location.uiaPath), automationId: scanned(f.location.automationId, 200), controlType: f.location.controlType, name: untrusted(f.location.name) } : undefined,
     snippet: untrusted(f.location.snippet),
-    sourceCandidates: f.sourceCandidates,
+    // File, line, confidence and strategy are ours; evidence quotes ids, labels and text from the app.
+    sourceCandidates: f.sourceCandidates.map((c) => ({ ...c, evidence: scanned(c.evidence, 600) })),
   };
 }
 
@@ -181,14 +192,15 @@ export async function getFixGroupTool(input: RunRef & { runId: string; groupId: 
     dependsOn: g.dependsOn,
     worktree: state.worktree,
     commit,
-    verification: state.verification,
+    verification: state.verification && { ...state.verification, note: scanned(state.verification.note, 600) },
     checks: state.checks,
     notes: state.notes,
     manualChecks: g.ruleIds.map((r) => MANUAL_CHECKS_BY_RULE[r]).filter(Boolean),
     findings: findings.slice(0, 40).map(findingView),
     findingsOmitted: Math.max(0, findings.length - 40),
     fixerBrief: [
-      `Fix ${g.ruleIds.join(" + ")} in ${g.component} with the smallest correct change.`,
+      // An unmapped component is named after the route or window title; keep scanned text out of instructions.
+      `Fix ${g.ruleIds.join(" + ")} in ${g.component.startsWith("unmapped:") ? "the source that renders these findings (not mapped yet)" : g.component} with the smallest correct change.`,
       `Edit only inside the worktree${state.worktree ? ` ${state.worktree}` : " (call prepare_fix_worktree first)"}, and only the group's files (${g.files.join(", ") || "confirm the files first"}) unless the fix truly needs another file.`,
       "Reuse existing props, labels, translations and design tokens; do not change visible text, layout or behaviour beyond the fix.",
       reviewKinds(g).includes("content") ? "You are writing content (names / alt text): keep it short and factual; it will be committed with A11y-Review: content." : "",
@@ -320,7 +332,7 @@ export async function getRunTool(input: RunRef & { runId?: string }) {
     project: run.project,
     targets: run.targets,
     plan: run.plan,
-    coverage: { scanned: run.coverage.scanned.length, failed: run.coverage.failed },
+    coverage: { scanned: run.coverage.scanned.length, failed: failedView(run.coverage.failed) },
     findings: run.findings.length,
     groups: run.groups.map((g) => groupSummary(run, g)),
     commits: run.commits,
