@@ -128,6 +128,8 @@ describe("refusals", () => {
   it("refuses to reuse an existing branch for a worktree", async () => {
     const r = repo();
     await expect(addWorktree(r, path.join(worktreeBase(r, "run-b"), "x"), "HEAD", "main")).rejects.toThrow(/already exists/);
+    await pruneWorktreeBase(r, "run-b");
+    expect(existsSync(worktreeBase(r, "run-b"))).toBe(false);
   });
 
   it("refuses to modify the user's working tree", async () => {
