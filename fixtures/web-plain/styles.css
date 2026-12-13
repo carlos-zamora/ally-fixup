@@ -1,0 +1,4 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #fff; }
+.site-header { display: flex; gap: 1rem; align-items: center; padding: 1rem; }
+.promo-note { color: #b5b5b5; }
+.icon-arrow { display: inline-block; width: 16px; height: 16px; background: currentColor; }

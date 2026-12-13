@@ -3,12 +3,12 @@
   "snippets": [
     {
       "name": "a11y-fixup: first-time setup",
-      "description": "Install npm dependencies.",
-      "input": "npm install"
+      "description": "Install npm dependencies and the Chromium build Playwright uses for web scans.",
+      "input": "npm install; npx playwright install chromium"
     },
     {
       "name": "a11y-fixup: build",
-      "description": "Compile mcp-server and emit JSON Schemas.",
+      "description": "Compile engine-web and mcp-server, emit JSON Schemas.",
       "input": "npm run build\r"
     },
     {
