@@ -4,7 +4,7 @@
     {
       "name": "a11y-fixup: first-time setup",
       "description": "Install npm dependencies.",
-      "input": "npm install\r"
+      "input": "npm install"
     },
     {
       "name": "a11y-fixup: build",
