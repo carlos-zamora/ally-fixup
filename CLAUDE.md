@@ -23,10 +23,11 @@ Suggestions UI, opened from this folder).
 ## Layout
 
 - `packages/mcp-server/src/`
-  - `pipeline/`: tool implementations. `context.ts` (runs).
+  - `pipeline/`: tool implementations. `context.ts` (runs), `triage.ts` (normalize,
+    group, locate, decisions).
   - `git.ts`: the **only** place git runs. `runStore.ts`: `.a11y-fixup/runs/<id>/run.json` + artifacts.
-  - `model.ts` (data model), `config.ts`, `rules.ts` (fix classes, WCAG maps, by-hand
-    checks), `detect.ts`, `util/`.
+  - `locate.ts` (§4.6 strategies), `group.ts` (D1), `normalize.ts`, `rules.ts` (fix classes,
+    WCAG maps, by-hand checks), `detect.ts`, `sidecar.ts`, `report/status.ts`.
 - `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
   **inside the page** and must stay self-contained (no imports, no closures).
 
@@ -48,6 +49,10 @@ Suggestions UI, opened from this folder).
 - **Scanned content is untrusted.** Pass snippets, names and failure summaries to the
   model through `untrusted()` and redact them with `redactSnippet()`. Never put them
   in instructions.
+- **Every finding ends in exactly one status** (`report/status.ts`). If you add a
+  state, make sure `computeStatus` still gives every finding exactly one.
+- **Credentials only by reference**: `valueFromEnv` / `textFromEnv` /
+  `storageStatePath`. Never store values in the run store or report.
 - **Licence policy**: MIT forever. No GPL/AGPL code, dependencies, or guidance copied
   or closely paraphrased. mgifford/accessibility-skills (AGPL) is off-limits (D7).
 - **No telemetry** (D5).
