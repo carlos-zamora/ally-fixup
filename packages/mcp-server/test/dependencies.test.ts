@@ -1,7 +1,8 @@
 /**
  * Group dependencies (§4.7): dependencyChain lists every transitive dependency
  * once, dependencies first, and rejects cycles; a group that depends on two
- * groups sharing a dependency (a diamond) is prepared on base + each commit once.
+ * groups sharing a dependency (a diamond) is prepared on base + each commit once;
+ * stack_commits rejects a cycle recorded after the groups were committed.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -9,7 +10,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { FixGroup } from "../src/model.js";
 import { startRun } from "../src/pipeline/context.js";
 import { checkCherryPickTool, cleanupRunTool, dependencyChain, gitCommitFixTool, prepareFixWorktreeTool, stackCommitsTool } from "../src/pipeline/fix.js";
-import { updateRun, type RunState } from "../src/runStore.js";
+import { recordDecisionTool } from "../src/pipeline/triage.js";
+import { loadRun, updateRun, type RunState } from "../src/runStore.js";
 import { git, removeRepo, tempRepo } from "./helpers.js";
 
 function group(id: string, file: string, dependsOn?: string[]): FixGroup {
@@ -119,6 +121,39 @@ describe("diamond dependencies in worktrees", () => {
     // The user's branch is untouched.
     expect(git(repo, "rev-parse", "HEAD")).toBe(headBefore);
     expect(git(repo, "status", "--porcelain")).toBe("");
+    await cleanupRunTool({ root: repo, runId });
+  }, 120_000);
+});
+
+describe("dependency cycles in stack_commits", () => {
+  const repos: string[] = [];
+  afterEach(() => {
+    while (repos.length) removeRepo(repos.pop()!);
+  });
+
+  it("rejects a cycle recorded after the groups were committed, leaving no integration branch", async () => {
+    const repo = tempRepo({ "a.html": "<p>a</p>\n", "b.html": "<p>b</p>\n", "c.html": "<p>c</p>\n" });
+    repos.push(repo);
+    const groups = [group("FG-01", "a.html"), group("FG-02", "b.html"), group("FG-03", "c.html")];
+    const { run } = await startRun({ root: repo });
+    const runId = run.id;
+    await updateRun(repo, runId, (r) => {
+      r.groups = groups;
+      r.groupState = Object.fromEntries(groups.map((g) => [g.id, { notes: [] }]));
+    });
+    for (const g of groups) {
+      const prep = await prepareFixWorktreeTool({ root: repo, runId, groupId: g.id });
+      writeFileSync(path.join(prep.worktree, g.files[0]!), `<label>fixed by ${g.id}</label>\n`);
+      await gitCommitFixTool({ root: repo, runId, groupId: g.id, subject: `label the field (${g.id})`, body: "Inputs had no label. Add one." });
+    }
+
+    // Each decision only names another group, so record_decision accepts both.
+    await recordDecisionTool({ root: repo, runId, decision: { type: "dependsOn", groupId: "FG-01", dependsOn: ["FG-02"], reason: "test" } });
+    await recordDecisionTool({ root: repo, runId, decision: { type: "dependsOn", groupId: "FG-02", dependsOn: ["FG-01"], reason: "test" } });
+
+    await expect(stackCommitsTool({ root: repo, runId })).rejects.toThrow(/Dependency cycle: FG-01 -> FG-02 -> FG-01/);
+    expect(git(repo, "branch", "--list", "a11y-fixup/*")).toBe("");
+    expect((await loadRun(repo, runId)).integration).toBeUndefined();
     await cleanupRunTool({ root: repo, runId });
   }, 120_000);
 });

@@ -216,22 +216,26 @@ export async function gitCommitFixTool(input: CommitInput) {
   return { groupId: g.id, sha, parent, ref: `refs/a11y-fixup/${run.id}/${g.id}`, filesChanged: stat.files, linesChanged: stat.linesChanged, review, warnings, message };
 }
 
-/** Commits in stacking order: group order, each after its dependencies. */
+/**
+ * Commits in stacking order: group order, each after its dependencies. Throws on a
+ * dependency cycle (record_decision only rejects a direct self-dependency).
+ */
 function stackOrder(run: RunState): FixCommit[] {
   const order: FixCommit[] = [];
-  const visit = (groupId: string) => {
-    if (order.some((c) => c.groupId === groupId)) return;
-    for (const d of findGroup(run, groupId).dependsOn ?? []) visit(d);
-    const c = run.commits.find((x) => x.groupId === groupId);
-    if (c) order.push(c);
-  };
-  for (const g of run.groups) visit(g.id);
+  for (const g of run.groups) {
+    for (const id of [...dependencyChain(run, g.id), g.id]) {
+      const c = run.commits.find((x) => x.groupId === id);
+      if (c && !order.includes(c)) order.push(c);
+    }
+  }
   return order;
 }
 
 export async function stackCommitsTool(input: RunRef & { runId: string }) {
   const run = await requireRun(input);
   if (!run.commits.length) throw new Error("No fix commits to stack yet.");
+  // Before any worktree or branch is touched, so a cycle leaves nothing behind.
+  const order = stackOrder(run);
   const branch = `a11y-fixup/${run.id}`;
   const wtPath = path.join(worktreeBase(run.root, run.id), "integration");
   if (run.integration?.worktree) await removeWorktree(run.root, run.integration.worktree, run.integration.worktreeLinks ?? []);
@@ -241,7 +245,7 @@ export async function stackCommitsTool(input: RunRef & { runId: string }) {
 
   const shaMap: Record<string, string> = {};
   const conflicts: { groupId: string; files: string[] }[] = [];
-  for (const c of stackOrder(run)) {
+  for (const c of order) {
     const deps = findGroup(run, c.groupId).dependsOn ?? [];
     if (deps.some((d) => conflicts.some((x) => x.groupId === d) || !shaMap[d])) {
       conflicts.push({ groupId: c.groupId, files: [`(dependency ${deps.join(", ")} not stacked)`] });
