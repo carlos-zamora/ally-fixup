@@ -16,14 +16,17 @@ npm test                 # build + vitest (unit, git-safety property tests, web 
 npx vitest run packages/mcp-server/test/<file>.test.ts   # one file (run npm run build first if it uses dist/)
 npm run gen              # regenerate adapters/ and src/generated/prompts.ts from agents-src/
 npm run gen:check        # fail if generated files are stale (CI runs this)
+npm run build:sidecar    # dotnet publish the Windows sidecar into packages/win32-<arch>/bin
+npm run test:e2e:windows # opens real WPF windows; Windows + interactive desktop only
 npm run licenses         # licence policy (npm + NuGet + vendored files)
 ```
 
 The same commands are Windows Terminal snippets in `.wt.json` (Snippets pane or
 Suggestions UI, opened from this folder).
 
-`e2e-web.test.ts` drives `packages/mcp-server/dist/index.js` over stdio, so rebuild
-before running it. It skips itself when Chromium is missing.
+`e2e-web.test.ts` and `e2e-windows.test.ts` drive `packages/mcp-server/dist/index.js`
+over stdio, so rebuild before running them. The web e2e skips itself when Chromium is
+missing. The Windows e2e runs only with `A11Y_FIXUP_WIN_E2E=1`.
 
 ## Layout
 
@@ -38,6 +41,8 @@ before running it. It skips itself when Chromium is missing.
   - `generated/prompts.ts`: generated, do not edit.
 - `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
   **inside the page** and must stay self-contained (no imports, no closures).
+- `packages/engine-windows/src/`: C# sidecar; protocol in `../PROTOCOL.md`. Keep the
+  TypeScript types in `sidecar.ts` in sync with `Model.cs`.
 - `agents-src/`: single source for the skill, subagents, MCP prompts and hook.
   `build.mjs` renders `{{> include}}` and `{{#if mode=…}}` and writes `adapters/`.
 
@@ -82,10 +87,14 @@ before running it. It skips itself when Chromium is missing.
 - Tool handlers return plain JSON objects. `server.ts` wraps errors as `isError`
   results. Error messages should tell the model what to do next.
 - Keep rule knowledge in `rules.ts` tables, not scattered conditionals.
+- `packages/win32-*` are **not** npm workspaces (npm refuses a workspace whose `cpu`
+  does not match). The mcp-server lists them as optional dependencies pinned to the
+  exact same version, and they are published only by `release.yml`.
 - **Keep `.wt.json` in step with the commands.** When you add, rename or remove an npm
   script or another developer command, update its Windows Terminal snippet in the same
   change. Safe, quick commands end in `\r` so they run at once; slow ones, ones that
   open windows or download packages, and ones that need an argument do not.
 - Fixtures are test data. Their violations are deliberate, and `expected.json`
   records file and line, so update it if you edit a fixture.
-- Pin engine versions (axe-core). Moving a pin needs a fixture re-baseline (R14).
+- Pin engine versions (axe-core, Axe.Windows, FlaUI). Moving a pin needs a fixture
+  re-baseline (R14).

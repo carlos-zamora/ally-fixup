@@ -15,10 +15,7 @@
       "import": "./dist/server.js"
     }
   },
-  "files": [
-    "dist",
-    "schemas"
-  ],
+  "files": ["dist", "schemas"],
   "engines": {
     "node": ">=20.19"
   },
@@ -32,5 +29,9 @@
     "@a11y-fixup/engine-web": "0.1.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "@a11y-fixup/win32-arm64": "0.1.0",
+    "@a11y-fixup/win32-x64": "0.1.0"
   }
 }

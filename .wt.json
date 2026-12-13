@@ -37,6 +37,21 @@
       "input": "npm run licenses\r"
     },
     {
+      "name": "a11y-fixup: build Windows sidecar",
+      "description": "dotnet publish the .NET sidecar into packages/win32-x64/bin (or win32-arm64).",
+      "input": "npm run build:sidecar"
+    },
+    {
+      "name": "a11y-fixup: sidecar self-test",
+      "description": "Print the Axe.Windows, FlaUI and .NET versions inside the published sidecar.",
+      "input": "./packages/win32-x64/bin/a11y-fixup-win.exe --self-test\r"
+    },
+    {
+      "name": "a11y-fixup: Windows e2e (opens windows)",
+      "description": "Run the WPF end-to-end test. It opens real windows on this desktop; press Enter to start.",
+      "input": "npm run test:e2e:windows"
+    },
+    {
       "name": "a11y-fixup: inspect MCP server",
       "description": "Open the MCP Inspector against the built stdio server. Press Enter to start.",
       "input": "npx @modelcontextprotocol/inspector node packages/mcp-server/dist/index.js"

@@ -1,0 +1,10 @@
+{
+  "name": "@a11y-fixup/win32-arm64",
+  "version": "0.1.0",
+  "description": "Signed Windows arm64 sidecar (a11y-fixup-win.exe) for @a11y-fixup/mcp-server: Axe.Windows + FlaUI over JSON-RPC.",
+  "license": "MIT",
+  "os": ["win32"],
+  "cpu": ["arm64"],
+  "files": ["bin/a11y-fixup-win.exe"],
+  "preferUnplugged": true
+}
