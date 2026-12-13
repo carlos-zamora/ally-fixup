@@ -1,0 +1,25 @@
+{
+  "name": "a11y-fixup-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI plugin that finds, fixes and reports accessibility issues in web and Windows desktop apps.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "workspaces": [
+    "packages/mcp-server"
+  ],
+  "scripts": {
+    "build": "npm run build -w @a11y-fixup/mcp-server && npm run schemas -w @a11y-fixup/mcp-server",
+    "test": "npm run build && vitest run",
+    "licenses": "node scripts/check-licenses.mjs",
+    "clean": "npm run clean --workspaces"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

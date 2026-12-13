@@ -1,0 +1,35 @@
+{
+  "$version": "1.0.0",
+  "snippets": [
+    {
+      "name": "a11y-fixup: first-time setup",
+      "description": "Install npm dependencies.",
+      "input": "npm install\r"
+    },
+    {
+      "name": "a11y-fixup: build",
+      "description": "Compile mcp-server and emit JSON Schemas.",
+      "input": "npm run build\r"
+    },
+    {
+      "name": "a11y-fixup: test",
+      "description": "Build, then run all vitest suites.",
+      "input": "npm test\r"
+    },
+    {
+      "name": "a11y-fixup: test one file",
+      "description": "Run a single test file. Type the file name, then Enter. Run the build snippet first if the test uses dist/.",
+      "input": "npx vitest run packages/mcp-server/test/"
+    },
+    {
+      "name": "a11y-fixup: licence check",
+      "description": "Check npm, NuGet and vendored-file licences against the MIT-compatible policy.",
+      "input": "npm run licenses\r"
+    },
+    {
+      "name": "a11y-fixup: clean build output",
+      "description": "Remove dist/ from every workspace.",
+      "input": "npm run clean\r"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "tool": {
+      "type": "string"
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "ruleId": {
+      "type": "string"
+    },
+    "wcag": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "impact": {
+      "type": "string",
+      "enum": [
+        "minor",
+        "moderate",
+        "serious",
+        "critical"
+      ]
+    },
+    "help": {
+      "type": "string"
+    },
+    "helpUrl": {
+      "type": "string"
+    },
+    "failureSummary": {
+      "type": "string"
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "route": {
+          "type": "string"
+        },
+        "window": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "uiaPath": {
+          "type": "string"
+        },
+        "automationId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "controlType": {
+          "type": "string"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "screenshotRef": {
+          "type": "string"
+        }
+      }
+    },
+    "hints": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "sourceCandidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "confidence",
+          "evidence"
+        ]
+      }
+    },
+    "located": {
+      "type": "boolean"
+    },
+    "mergedFrom": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scanRef": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "tool",
+    "ruleId",
+    "wcag",
+    "location",
+    "sourceCandidates"
+  ]
+}
