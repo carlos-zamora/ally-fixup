@@ -13,7 +13,7 @@
     },
     {
       "name": "a11y-fixup: test",
-      "description": "Build, then run all vitest suites.",
+      "description": "Build, then run all vitest suites (unit, git-safety property tests).",
       "input": "npm test\r"
     },
     {

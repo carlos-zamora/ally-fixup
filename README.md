@@ -25,7 +25,7 @@ Detect → Triage → Map to source → Fix → Verify → Commit → Report
 npm install
 npx playwright install chromium
 npm run build            # compile TypeScript, emit JSON Schemas
-npm test                 # build, then unit tests + web engine tests (real Chromium)
+npm test                 # unit + git-safety property tests + web engine tests (real Chromium)
 npm run licenses         # licence policy: no GPL/AGPL in anything we ship
 ```
 
@@ -44,6 +44,8 @@ Snippets pane when you open a tab in this folder.
 - **Source maps** (§4.6) are not used yet. Web mapping relies on framework dev metadata
   (React `_debugSource` / `_debugStack`, Vue `__file`, Angular `ng.getOwningComponent`,
   Svelte `__svelte_meta`) and on attribute, text and markup search. Run dev builds.
+- `verify.webVerifyServers` > 1 (parallel verify servers) is accepted but not
+  implemented. Web fixes are verified one at a time against a single server.
 - `scan_static` uses a11y lint plugins the project already has. It does not add them.
 
 ## Licence
