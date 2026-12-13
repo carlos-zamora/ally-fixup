@@ -12,7 +12,7 @@ instead.
 ```sh
 npm install && npx playwright install chromium
 npm run build            # tsc engine-web → tsc mcp-server → emit JSON Schemas
-npm test                 # build + vitest (unit tests)
+npm test                 # build + vitest (unit, git-safety property tests)
 npx vitest run packages/mcp-server/test/<file>.test.ts   # one file (run npm run build first if it uses dist/)
 npm run licenses         # licence policy (npm + NuGet + vendored files)
 ```
@@ -24,7 +24,8 @@ Suggestions UI, opened from this folder).
 
 - `packages/mcp-server/src/`
   - `pipeline/`: tool implementations. `context.ts` (runs), `scan.ts`, `triage.ts`
-    (normalize, group, locate, decisions).
+    (normalize, group, locate, decisions), `fix.ts` (worktrees, commit, stack,
+    cherry-pick), `verify.ts` (verify servers, re-scans, project checks).
   - `git.ts`: the **only** place git runs. `runStore.ts`: `.a11y-fixup/runs/<id>/run.json` + artifacts.
   - `locate.ts` (§4.6 strategies), `group.ts` (D1), `normalize.ts`, `rules.ts` (fix classes,
     WCAG maps, by-hand checks), `detect.ts`, `targets.ts`, `sidecar.ts`, `report/status.ts`.
@@ -40,6 +41,9 @@ Suggestions UI, opened from this folder).
   project tooling never sees them. `git.ts` refuses `push`, refs outside
   `refs/a11y-fixup/`, and mutating commands in the main tree (`assertOwnWorktree`).
   Branches are created only with the `a11y-fixup/` prefix.
+- **Commits are parented on the base** (or a declared dependency's commit).
+  `git_commit_fix` checks the parent, and the git-safety property test proves that
+  every commit cherry-picks cleanly.
 - **Worktrees link `node_modules` as junctions.** Always remove a worktree with
   `removeWorktree()`, which unlinks the junctions first. Removing it any other way
   can follow a junction into the user's real `node_modules`.
