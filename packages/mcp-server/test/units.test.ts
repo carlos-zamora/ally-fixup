@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ConfigSchema, stripJsonComments } from "../src/config.js";
 import { classifyRule, wcagFromAxeTags, wcagFromAxeWindows } from "../src/rules.js";
 import { fingerprint, redactSnippet, untrusted } from "../src/util/text.js";
+import { componentOf } from "../src/locate.js";
 
 describe("fingerprint", () => {
   it("is stable and ignores whitespace differences in the target", () => {
@@ -73,5 +74,15 @@ describe("rules", () => {
     expect(classifyRule("eslint", "jsx-a11y/alt-text")).toBe("assisted");
     expect(classifyRule("axe-windows", "NameNotNull")).toBe("auto");
     expect(classifyRule("axe-windows", "ControlShouldSupportInvokePattern")).toBe("manual");
+  });
+});
+
+describe("componentOf", () => {
+  it("groups the files of one source unit", () => {
+    expect(componentOf("src/app/cart.component.html")).toBe(componentOf("src/app/cart.component.ts"));
+    expect(componentOf("Views/Main.xaml")).toBe(componentOf("Views/Main.xaml.cs"));
+    expect(componentOf("MainForm.Designer.cs")).toBe(componentOf("MainForm.cs"));
+    expect(componentOf("src/Button.module.css")).toBe(componentOf("src/Button.tsx"));
+    expect(componentOf("src/a/Button.tsx")).not.toBe(componentOf("src/b/Button.tsx"));
   });
 });

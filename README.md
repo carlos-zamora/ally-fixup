@@ -34,10 +34,16 @@ Snippets pane when you open a tab in this folder.
 
 | Path | What |
 |---|---|
-| `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas, run store, git wrapper |
+| `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas, run store, git wrapper, tool implementations |
 | `packages/engine-web/` | Playwright + axe-core runner and in-page source hints (React, Vue, Angular, Svelte) |
 | `fixtures/` | Deliberately inaccessible apps: plain HTML, React, WPF, WinForms |
 | `.github/workflows/` | CI |
+
+## Known limitations (v0.1)
+
+- **Source maps** (§4.6) are not used yet. Web mapping relies on framework dev metadata
+  (React `_debugSource` / `_debugStack`, Vue `__file`, Angular `ng.getOwningComponent`,
+  Svelte `__svelte_meta`) and on attribute, text and markup search. Run dev builds.
 
 ## Licence
 
