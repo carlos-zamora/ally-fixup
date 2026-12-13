@@ -16,7 +16,9 @@
     "gen": "node agents-src/build.mjs",
     "gen:check": "node agents-src/build.mjs --check",
     "build": "npm run gen && npm run build -w @a11y-fixup/engine-web && npm run build -w @a11y-fixup/mcp-server && npm run schemas -w @a11y-fixup/mcp-server",
+    "build:sidecar": "node scripts/build-sidecar.mjs",
     "test": "npm run build && vitest run",
+    "test:e2e:windows": "node scripts/run-windows-e2e.mjs",
     "licenses": "node scripts/check-licenses.mjs",
     "clean": "npm run clean --workspaces"
   },

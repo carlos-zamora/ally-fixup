@@ -1,0 +1,109 @@
+name: Release
+
+# Builds, signs and publishes on a version tag (v0.1.0). Signing happens only here,
+# never on a developer laptop (§5.6.2).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  sidecar:
+    name: Build and sign sidecar (${{ matrix.arch }})
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # OIDC federation to Azure: no long-lived signing secrets
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish self-contained single-file exe
+        run: >
+          dotnet publish packages/engine-windows/src/A11yFixup.Win.csproj -c Release
+          -r win-${{ matrix.arch }} --self-contained -p:PublishSingleFile=true
+          -o packages/win32-${{ matrix.arch }}/bin
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign with Azure Artifact Signing (formerly Trusted Signing)
+        uses: azure/trusted-signing-action@v0
+        with:
+          endpoint: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          files-folder: packages/win32-${{ matrix.arch }}/bin
+          files-folder-filter: exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Fail unless signed
+        shell: pwsh
+        run: |
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+            Where-Object FullName -match '\\x64\\' | Sort-Object FullName -Descending | Select-Object -First 1
+          & $signtool.FullName verify /pa /v "packages/win32-${{ matrix.arch }}/bin/a11y-fixup-win.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Signature verification failed" }
+      - name: Self-test (x64 only; arm64 cannot run on this runner)
+        if: matrix.arch == 'x64'
+        run: packages/win32-x64/bin/a11y-fixup-win.exe --self-test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sidecar-${{ matrix.arch }}
+          path: packages/win32-${{ matrix.arch }}/bin/a11y-fixup-win.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish npm packages with provenance
+    needs: sidecar
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # GitHub release with checksums and SBOM
+      id-token: write # npm trusted publishing + provenance (Sigstore)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: sidecar-x64
+          path: packages/win32-x64/bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: sidecar-arm64
+          path: packages/win32-arm64/bin
+      - run: npm ci
+      - run: npm run build
+      - name: Versions match the tag (platform packages are pinned to the exact same version)
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          for p in packages/mcp-server packages/engine-web packages/win32-x64 packages/win32-arm64; do
+            V=$(node -p "require('./$p/package.json').version"); [ "$V" = "$TAG" ] || { echo "$p is $V, tag is $TAG"; exit 1; }
+          done
+      - name: Licence policy
+        run: npm run licenses
+      - name: Publish (platform packages first)
+        run: |
+          for p in packages/win32-x64 packages/win32-arm64 packages/engine-web packages/mcp-server; do
+            npm publish "$p" --provenance --access public
+          done
+      - name: Checksums and SBOM
+        run: |
+          sha256sum packages/win32-*/bin/a11y-fixup-win.exe > SHA256SUMS.txt
+          npm sbom --sbom-format cyclonedx --omit dev > sbom.cdx.json
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" SHA256SUMS.txt sbom.cdx.json --generate-notes --verify-tag

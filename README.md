@@ -66,6 +66,9 @@ interactive desktop, at the same privilege level as the app under test.
 | **VS Code (Copilot agent mode)** | Copy `adapters/copilot/.github/` and `adapters/copilot/.vscode/mcp.json` into your repository |
 | **Any other MCP host** | Register the stdio server `npx -y @a11y-fixup/mcp-server` and use its `fix`, `scan` and `report` prompts |
 
+On Windows, npm installs the signed sidecar for your CPU (`@a11y-fixup/win32-x64` or
+`@a11y-fixup/win32-arm64`) automatically. Non-Windows machines download nothing extra.
+
 ## Use
 
 Just ask: *"Fix the accessibility issues on the checkout page."* The agent works out
@@ -147,6 +150,8 @@ npm install
 npx playwright install chromium
 npm run build            # generate host adapters, compile TypeScript, emit JSON Schemas
 npm test                 # unit + git-safety property tests + web end-to-end (real Chromium)
+npm run build:sidecar    # Windows: publish the .NET 10 sidecar into packages/win32-<arch>/bin
+npm run test:e2e:windows # Windows: end-to-end on the WPF fixture (opens real windows)
 npm run licenses         # licence policy: no GPL/AGPL in anything we ship
 ```
 
@@ -156,16 +161,19 @@ Snippets pane when you open a tab in this folder.
 To try the server from a checkout in any MCP host, register
 `node <repo>/packages/mcp-server/dist/index.js` as a stdio server. In Claude Code you
 can also load the plugin directly with `claude --plugin-dir adapters/claude-code`
-after pointing its `.mcp.json` at your local build.
+after pointing its `.mcp.json` at your local build. For Windows scans, set
+`A11Y_FIXUP_WIN_SIDECAR` to the sidecar exe (or run `npm run build:sidecar`).
 
 | Path | What |
 |---|---|
 | `packages/mcp-server/` | TypeScript MCP server: tools, prompts, schemas, run store, git wrapper, report renderers |
 | `packages/engine-web/` | Playwright + axe-core runner and in-page source hints (React, Vue, Angular, Svelte) |
+| `packages/engine-windows/` | .NET 10 sidecar: Axe.Windows + FlaUI over JSON-RPC ([PROTOCOL.md](packages/engine-windows/PROTOCOL.md)) |
+| `packages/win32-x64/`, `packages/win32-arm64/` | Platform npm packages for the signed sidecar exe (not npm workspaces) |
 | `agents-src/` | **Single source** for the skill, subagents, prompts and hook |
 | `adapters/` | Generated Claude Code plugin and Copilot files (`npm run gen`; do not edit by hand) |
 | `fixtures/` | Deliberately inaccessible apps: plain HTML, React, WPF, WinForms |
-| `.github/workflows/` | CI |
+| `.github/workflows/` | CI, and the release pipeline (Azure Artifact Signing, npm provenance, SBOM) |
 
 ## Known limitations (v0.1)
 
@@ -175,8 +183,9 @@ after pointing its `.mcp.json` at your local build.
 - `verify.webVerifyServers` > 1 (parallel verify servers) is accepted but not
   implemented. Web fixes are verified one at a time against a single server.
 - `scan_static` uses a11y lint plugins the project already has. It does not add them.
-- The Windows sidecar is not in the repository yet. Windows scans need a prebuilt one
-  (`A11Y_FIXUP_WIN_SIDECAR`).
+- There is no AxeWindowsCLI fallback yet. Windows scanning needs the sidecar.
+- Windows verification launches the app's Debug build output, so the scanned exe
+  must be a build output inside the repository.
 - The Copilot agent and prompt frontmatter (`tools`, `agent`) follows the current VS
   Code documentation. Re-check it when VS Code changes its custom-agent format.
 - Coverage: automated rules find only part of all accessibility problems (about 57% of
