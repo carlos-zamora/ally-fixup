@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "grouping": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "default": "rule-component",
+          "type": "string",
+          "enum": [
+            "rule-component",
+            "rule-file"
+          ]
+        },
+        "maxFilesPerGroup": {
+          "default": 5,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "maxChangedLinesPerGroup": {
+          "default": 150,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "verify": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "mode": {
+          "default": "auto",
+          "type": "string",
+          "enum": [
+            "auto",
+            "isolated",
+            "integration"
+          ]
+        },
+        "windowsIsolatedMaxGroups": {
+          "default": 10,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "webVerifyServers": {
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "finalFullScan": {
+          "default": true,
+          "type": "boolean"
+        },
+        "reloadWaitMs": {
+          "default": 1500,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "scan": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "wcagLevel": {
+          "default": "AA",
+          "type": "string",
+          "enum": [
+            "A",
+            "AA",
+            "AAA"
+          ]
+        },
+        "includeBestPractices": {
+          "default": true,
+          "type": "boolean"
+        },
+        "screenshots": {
+          "default": false,
+          "type": "boolean"
+        },
+        "browser": {
+          "default": "chromium",
+          "type": "string",
+          "enum": [
+            "chromium",
+            "firefox",
+            "webkit"
+          ]
+        }
+      }
+    },
+    "locate": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "minConfidence": {
+          "default": 0.6,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "checks": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "commands": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "timeoutMs": {
+          "default": 600000,
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "windowsSidecarPath": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

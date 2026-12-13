@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "ruleId": {
+      "type": "string"
+    },
+    "ruleIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tool": {
+      "type": "string"
+    },
+    "component": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "findingIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "assisted",
+        "manual"
+      ]
+    },
+    "classReason": {
+      "type": "string"
+    },
+    "wcag": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "impact": {
+      "type": "string",
+      "enum": [
+        "minor",
+        "moderate",
+        "serious",
+        "critical"
+      ]
+    },
+    "mappingConfidence": {
+      "type": "number"
+    },
+    "dependsOn": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "ruleId",
+    "ruleIds",
+    "tool",
+    "component",
+    "files",
+    "findingIds",
+    "class",
+    "wcag",
+    "mappingConfidence"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@a11y-fixup/mcp-server",
+  "version": "0.1.0",
+  "description": "a11y-fixup MCP server: scan web and Windows apps for accessibility issues, map them to source, and make verified, cherry-pickable fix commits.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "schemas"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "schemas": "node scripts/emit-schemas.mjs",
+    "test": "vitest run",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

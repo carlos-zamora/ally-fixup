@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.a11y-fixup/
+test-results/
+playwright-report/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Platform packages get their exe from CI (or `npm run build:sidecar` locally)
+packages/win32-*/bin/
+
+.DS_Store
+Thumbs.db

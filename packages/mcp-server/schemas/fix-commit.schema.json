@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "groupId": {
+      "type": "string"
+    },
+    "standaloneSha": {
+      "type": "string"
+    },
+    "parentSha": {
+      "type": "string"
+    },
+    "integrationSha": {
+      "type": "string"
+    },
+    "cherryPickClean": {
+      "type": "boolean"
+    },
+    "cherryPickConflicts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verifiedIn": {
+      "type": "string",
+      "enum": [
+        "isolated",
+        "integration"
+      ]
+    },
+    "filesChanged": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "linesChanged": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "review": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "content",
+          "visual"
+        ]
+      }
+    },
+    "subject": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "groupId",
+    "standaloneSha",
+    "parentSha",
+    "filesChanged",
+    "linesChanged",
+    "review",
+    "subject"
+  ]
+}

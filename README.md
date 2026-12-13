@@ -1,0 +1,42 @@
+# a11y-fixup
+
+An AI plugin that finds and fixes accessibility problems in **web apps** (axe-core) and
+**Windows desktop apps** (Axe.Windows). It links each issue to the source code that
+causes it, fixes each issue or group of related issues in **its own commit that can be
+cherry-picked separately**, re-scans to check the fix, and writes a report. The report
+lists every issue, the commit that fixed it, and what still needs a person: open
+issues and manual tests.
+
+The core is an **MCP server that works with any host**. Skills and subagents sit on top
+of it. Claude Code and GitHub Copilot are fully supported, and other MCP hosts get
+every feature in a simpler, single-agent form.
+
+> Status: **v0.1, under construction.** Only the parts listed under
+> [Development](#development) exist so far. The design is in
+> [docs/architecture.md](docs/architecture.md).
+
+```
+Detect → Triage → Map to source → Fix → Verify → Commit → Report
+```
+
+## Development
+
+```sh
+npm install
+npm run build            # compile TypeScript, emit JSON Schemas
+npm test                 # build, then unit tests
+npm run licenses         # licence policy: no GPL/AGPL in anything we ship
+```
+
+In Windows Terminal, these commands are also snippets (from `.wt.json`) in the
+Snippets pane when you open a tab in this folder.
+
+| Path | What |
+|---|---|
+| `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas |
+| `.github/workflows/` | CI |
+
+## Licence
+
+[MIT](LICENSE). Dependencies must be permissive, or weak copyleft used unmodified.
+CI enforces this with `npm run licenses`.

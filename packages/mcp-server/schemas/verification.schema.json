@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "enum": [
+        "isolated",
+        "integration"
+      ]
+    },
+    "at": {
+      "type": "string"
+    },
+    "clean": {
+      "type": "boolean"
+    },
+    "remaining": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "introduced": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "scanRef": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "scope",
+    "at",
+    "clean",
+    "remaining",
+    "introduced"
+  ]
+}
