@@ -2,7 +2,7 @@
  * The run store (.a11y-fixup/runs/<id>/) and start_run: run ids, self-ignoring
  * store, config + overrides, and serialised updates that parallel subagents rely on.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -127,6 +127,15 @@ describe("artifacts and ids", () => {
     expect(() => runDir(r, "../outside")).toThrow(/Invalid run id/);
     await expect(readArtifact(r, run.id, "../../../index.html")).rejects.toThrow(/Invalid store ref/);
     await expect(loadRun(r, "2000-01-01-01")).rejects.toThrow(/not found/);
+  });
+
+  it("does not read from a sibling run whose id starts with this one", async () => {
+    const r = repo();
+    const { run } = await startRun({ root: r });
+    const sibling = path.join(path.dirname(runDir(r, run.id)), `${run.id}1`);
+    mkdirSync(sibling, { recursive: true });
+    writeFileSync(path.join(sibling, "secret.json"), "{}");
+    await expect(readArtifact(r, run.id, `../${run.id}1/secret.json`)).rejects.toThrow(/Invalid store ref/);
   });
 
   it("stores artifacts under safe names and reads them back", async () => {
