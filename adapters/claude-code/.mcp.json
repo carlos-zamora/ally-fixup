@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "a11y-fixup": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@a11y-fixup/mcp-server@0.1.0"
+      ]
+    }
+  }
+}

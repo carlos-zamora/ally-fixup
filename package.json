@@ -13,7 +13,9 @@
     "packages/mcp-server"
   ],
   "scripts": {
-    "build": "npm run build -w @a11y-fixup/engine-web && npm run build -w @a11y-fixup/mcp-server && npm run schemas -w @a11y-fixup/mcp-server",
+    "gen": "node agents-src/build.mjs",
+    "gen:check": "node agents-src/build.mjs --check",
+    "build": "npm run gen && npm run build -w @a11y-fixup/engine-web && npm run build -w @a11y-fixup/mcp-server && npm run schemas -w @a11y-fixup/mcp-server",
     "test": "npm run build && vitest run",
     "licenses": "node scripts/check-licenses.mjs",
     "clean": "npm run clean --workspaces"

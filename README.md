@@ -24,7 +24,7 @@ Detect → Triage → Map to source → Fix → Verify → Commit → Report
 ```sh
 npm install
 npx playwright install chromium
-npm run build            # compile TypeScript, emit JSON Schemas
+npm run build            # generate host adapters, compile TypeScript, emit JSON Schemas
 npm test                 # unit + git-safety property tests + web engine tests (real Chromium)
 npm run licenses         # licence policy: no GPL/AGPL in anything we ship
 ```
@@ -36,6 +36,8 @@ Snippets pane when you open a tab in this folder.
 |---|---|
 | `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas, run store, git wrapper, tool implementations |
 | `packages/engine-web/` | Playwright + axe-core runner and in-page source hints (React, Vue, Angular, Svelte) |
+| `agents-src/` | **Single source** for the skill, subagents, prompts and hook |
+| `adapters/` | Generated Claude Code plugin and Copilot files (`npm run gen`; do not edit by hand) |
 | `fixtures/` | Deliberately inaccessible apps: plain HTML, React, WPF, WinForms |
 | `.github/workflows/` | CI |
 
@@ -47,6 +49,8 @@ Snippets pane when you open a tab in this folder.
 - `verify.webVerifyServers` > 1 (parallel verify servers) is accepted but not
   implemented. Web fixes are verified one at a time against a single server.
 - `scan_static` uses a11y lint plugins the project already has. It does not add them.
+- The Copilot agent and prompt frontmatter (`tools`, `agent`) follows the current VS
+  Code documentation. Re-check it when VS Code changes its custom-agent format.
 
 ## Licence
 

@@ -11,9 +11,11 @@ instead.
 
 ```sh
 npm install && npx playwright install chromium
-npm run build            # tsc engine-web → tsc mcp-server → emit JSON Schemas
+npm run build            # gen adapters → tsc engine-web → tsc mcp-server → emit JSON Schemas
 npm test                 # build + vitest (unit, git-safety property tests)
 npx vitest run packages/mcp-server/test/<file>.test.ts   # one file (run npm run build first if it uses dist/)
+npm run gen              # regenerate adapters/ and src/generated/prompts.ts from agents-src/
+npm run gen:check        # fail if generated files are stale (CI runs this)
 npm run licenses         # licence policy (npm + NuGet + vendored files)
 ```
 
@@ -29,8 +31,11 @@ Suggestions UI, opened from this folder).
   - `git.ts`: the **only** place git runs. `runStore.ts`: `.a11y-fixup/runs/<id>/run.json` + artifacts.
   - `locate.ts` (§4.6 strategies), `group.ts` (D1), `normalize.ts`, `rules.ts` (fix classes,
     WCAG maps, by-hand checks), `detect.ts`, `targets.ts`, `sidecar.ts`, `report/status.ts`.
+  - `generated/prompts.ts`: generated, do not edit.
 - `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
   **inside the page** and must stay self-contained (no imports, no closures).
+- `agents-src/`: single source for the skill, subagents, MCP prompts and hook.
+  `build.mjs` renders `{{> include}}` and `{{#if mode=…}}` and writes `adapters/`.
 
 ## Invariants (do not break)
 
@@ -57,6 +62,11 @@ Suggestions UI, opened from this folder).
   state, make sure `computeStatus` still gives every finding exactly one.
 - **Credentials only by reference**: `valueFromEnv` / `textFromEnv` /
   `storageStatePath`. Never store values in the run store or report.
+- **Host adapters stay thin and generated.** Edit `agents-src/`, then run `npm run gen`.
+  Never hand-edit `adapters/**` or `src/generated/prompts.ts`. The SKILL.md is the
+  same file for Claude Code and Copilot.
+- **Subagents are one level deep**: the orchestrator starts every scanner, fixer and
+  verifier itself (D2).
 - **Licence policy**: MIT forever. No GPL/AGPL code, dependencies, or guidance copied
   or closely paraphrased. mgifford/accessibility-skills (AGPL) is off-limits (D7).
 - **No telemetry** (D5).
