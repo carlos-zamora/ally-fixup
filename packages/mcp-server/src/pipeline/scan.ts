@@ -6,7 +6,7 @@ import { artifactPath, runDir, updateRun, writeArtifact, type RunState, type Sca
 import { getSidecar, type WinScanResult, type WinStep } from "../sidecar.js";
 import { canonicalPath, getTarget, registerWindowsTarget, relativeInside, type WebTarget } from "../targets.js";
 import { run as runProc } from "../util/proc.js";
-import { toPosix } from "../util/text.js";
+import { redactSnippet, toPosix, untrusted } from "../util/text.js";
 import { ensureRun, type RunRef } from "./context.js";
 import type { StaticScanRaw } from "../normalize.js";
 
@@ -26,6 +26,11 @@ export interface ScanWebInput extends RunRef {
   loginSteps?: WebStep[];
   loginUrl?: string;
   skipped?: { item: string; reason: string }[];
+}
+
+/** Text from the scanned app (error messages can quote the page or window): length-limited, secrets redacted, marked as data. */
+function scanned(text: string | undefined, max?: number) {
+  return untrusted(redactSnippet(text, max));
 }
 
 function countNodes(raw: WebScanResult): number {
@@ -85,7 +90,7 @@ export async function scanWebTool(input: ScanWebInput) {
     storeRef: ref,
     engine: raw.engine,
     targetsScanned: raw.pages.filter((p) => !p.error).length,
-    targetsFailed: raw.pages.filter((p) => p.error).map((p) => ({ route: p.route, state: p.state, error: p.error })),
+    targetsFailed: raw.pages.filter((p) => p.error).map((p) => ({ route: p.route, state: p.state, error: scanned(p.error) })),
     violationNodes: countNodes(raw),
     next: "normalize_findings",
   };
@@ -163,10 +168,10 @@ export async function scanWindowsTool(input: ScanWindowsInput) {
     scans: results.map((r) => ({
       state: r.state,
       storeRef: r.ref,
-      window: r.raw.window.title,
+      window: scanned(r.raw.window.title, 200),
       errors: r.raw.errors.length,
       a11ytest: r.raw.a11ytestPath ? toPosix(path.relative(run.root, r.raw.a11ytestPath)) : undefined,
-      error: r.raw.error,
+      error: scanned(r.raw.error),
     })),
     next: "normalize_findings",
   };
