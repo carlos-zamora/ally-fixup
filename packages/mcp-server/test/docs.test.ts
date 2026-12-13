@@ -22,7 +22,7 @@ const runsScript = (text: string, s: string) =>
   new RegExp(`npm run ${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w:-])`).test(text) || (s === "test" && /\bnpm test\b/.test(text));
 
 /** Places a bare file name in CLAUDE.md's Layout may be relative to. */
-const BASES = ["", "packages/mcp-server/src", "packages/engine-web/src", "packages/engine-windows/src", "agents-src"];
+const BASES = ["", "packages/mcp-server/src", "packages/mcp-server/src/pipeline", "packages/engine-web/src", "packages/engine-windows/src", "agents-src"];
 const existsSomewhere = (p: string) => BASES.some((b) => existsSync(path.join(ROOT, b, p)));
 const looksLikePath = (t: string) => !/[<>{}*()\s]/.test(t) && !t.startsWith("@") && (t.includes("/") || /\.(ts|mjs|md|cs|json)$/.test(t));
 

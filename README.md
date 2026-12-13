@@ -34,9 +34,9 @@ Snippets pane when you open a tab in this folder.
 
 | Path | What |
 |---|---|
-| `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas |
+| `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas, run store, git wrapper |
 | `packages/engine-web/` | Playwright + axe-core runner and in-page source hints (React, Vue, Angular, Svelte) |
-| `fixtures/` | Deliberately inaccessible apps: plain HTML, React |
+| `fixtures/` | Deliberately inaccessible apps: plain HTML, React, WPF, WinForms |
 | `.github/workflows/` | CI |
 
 ## Licence

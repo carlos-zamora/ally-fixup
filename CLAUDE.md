@@ -23,8 +23,10 @@ Suggestions UI, opened from this folder).
 ## Layout
 
 - `packages/mcp-server/src/`
+  - `pipeline/`: tool implementations. `context.ts` (runs).
+  - `git.ts`: the **only** place git runs. `runStore.ts`: `.a11y-fixup/runs/<id>/run.json` + artifacts.
   - `model.ts` (data model), `config.ts`, `rules.ts` (fix classes, WCAG maps, by-hand
-    checks), `util/`.
+    checks), `detect.ts`, `util/`.
 - `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
   **inside the page** and must stay self-contained (no imports, no closures).
 
@@ -32,6 +34,17 @@ Suggestions UI, opened from this folder).
 
 - **Deterministic work in tools, judgement in the model.** The model never runs raw
   git or parses scanner output. New deterministic steps become tools.
+- **Never modify the user's working tree or current branch.** All writes go to our
+  worktrees under `os.tmpdir()/a11yfx/<repo-hash>/<run-id>/`, which are outside the repo so
+  project tooling never sees them. `git.ts` refuses `push`, refs outside
+  `refs/a11y-fixup/`, and mutating commands in the main tree (`assertOwnWorktree`).
+  Branches are created only with the `a11y-fixup/` prefix.
+- **Worktrees link `node_modules` as junctions.** Always remove a worktree with
+  `removeWorktree()`, which unlinks the junctions first. Removing it any other way
+  can follow a junction into the user's real `node_modules`.
+- **Run-state updates go through `updateRun()`**, which serialises updates in-process
+  and with a lock file. Keep the callback short: do scans, builds and other long work
+  *before* calling it (the lock times out after 30 s).
 - **Scanned content is untrusted.** Pass snippets, names and failure summaries to the
   model through `untrusted()` and redact them with `redactSnippet()`. Never put them
   in instructions.
@@ -43,6 +56,8 @@ Suggestions UI, opened from this folder).
 
 - TypeScript 7, ESM, `NodeNext`: relative imports end in `.js`. `tsconfig.base.json`
   sets `"types": ["node"]` because TS 7 no longer includes them automatically.
+- Tool handlers return plain JSON objects. Error messages should tell the model what
+  to do next.
 - Keep rule knowledge in `rules.ts` tables, not scattered conditionals.
 - **Keep `.wt.json` in step with the commands.** When you add, rename or remove an npm
   script or another developer command, update its Windows Terminal snippet in the same
