@@ -39,7 +39,7 @@
     {
       "name": "a11y-fixup: build Windows sidecar",
       "description": "dotnet publish the .NET sidecar into packages/win32-x64/bin (or win32-arm64).",
-      "input": "npm run build:sidecar\r"
+      "input": "npm run build:sidecar"
     },
     {
       "name": "a11y-fixup: sidecar self-test",

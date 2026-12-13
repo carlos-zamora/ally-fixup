@@ -70,7 +70,7 @@ describe.skipIf(!enabled)("end-to-end: WPF fixture", () => {
     group = g.fixGroups.find((x: any) => x.rule === "NameNotNull");
     expect(group).toMatchObject({ id: "FG-W1", class: "auto", files: ["MainWindow.xaml"] });
     const detail = await call("get_fix_group", { runId, groupId: group.id });
-    const save = detail.findings.find((f: any) => f.uia?.automationId === "SaveButton");
+    const save = detail.findings.find((f: any) => f.uia?.automationId?.untrustedData === "SaveButton");
     expect(save.sourceCandidates[0]).toMatchObject({ file: "MainWindow.xaml", line: 8 });
   }, 120_000);
 
