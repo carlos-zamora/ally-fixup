@@ -56,7 +56,8 @@ describe("docs and snippets", () => {
   });
 
   it("name only paths that exist in the README's path table and links", () => {
-    const table = [...readme.matchAll(/^\| (`[^|]+`) \|/gm)].flatMap((m) => [...m[1]!.matchAll(/`([^`]+)`/g)].map((x) => x[1]!));
+    const pathTable = readme.split(/^\| Path \| What \|$/m)[1]!.split(/\n\n/)[0]!;
+    const table = [...pathTable.matchAll(/^\| (`[^|]+`) \|/gm)].flatMap((m) => [...m[1]!.matchAll(/`([^`]+)`/g)].map((x) => x[1]!));
     const links = [...readme.matchAll(/\]\(([^)#]+)(#[^)]*)?\)/g)].map((m) => m[1]!).filter((l) => !/^[a-z]+:/i.test(l));
     expect(table.length).toBeGreaterThan(0);
     expect([...table, ...links].filter((p) => !existsSync(path.join(ROOT, p)))).toEqual([]);

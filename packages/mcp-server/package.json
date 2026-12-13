@@ -4,6 +4,17 @@
   "description": "a11y-fixup MCP server: scan web and Windows apps for accessibility issues, map them to source, and make verified, cherry-pickable fix commits.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "a11y-fixup-mcp": "dist/index.js"
+  },
+  "main": "./dist/server.js",
+  "types": "./dist/server.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
   "files": [
     "dist",
     "schemas"
@@ -19,6 +30,7 @@
   },
   "dependencies": {
     "@a11y-fixup/engine-web": "0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   }
 }
