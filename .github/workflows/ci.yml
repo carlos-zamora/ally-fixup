@@ -30,7 +30,7 @@ jobs:
         if: runner.os == 'Linux'
       - run: npx playwright install chromium
         if: runner.os == 'Windows'
-      - name: Build and test (unit, git-safety property tests)
+      - name: Build and test (unit, git-safety property tests, web end-to-end)
         run: npm test
       - name: Licence policy (npm)
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22

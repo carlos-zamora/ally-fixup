@@ -13,7 +13,7 @@
     },
     {
       "name": "a11y-fixup: test",
-      "description": "Build, then run all vitest suites (unit, git-safety property tests).",
+      "description": "Build, then run all vitest suites (unit, git-safety property tests, web e2e).",
       "input": "npm test\r"
     },
     {
@@ -35,6 +35,16 @@
       "name": "a11y-fixup: licence check",
       "description": "Check npm, NuGet and vendored-file licences against the MIT-compatible policy.",
       "input": "npm run licenses\r"
+    },
+    {
+      "name": "a11y-fixup: inspect MCP server",
+      "description": "Open the MCP Inspector against the built stdio server. Press Enter to start.",
+      "input": "npx @modelcontextprotocol/inspector node packages/mcp-server/dist/index.js"
+    },
+    {
+      "name": "a11y-fixup: try plugin in Claude Code",
+      "description": "Start Claude Code with the generated plugin loaded from this checkout. Press Enter to start.",
+      "input": "claude --plugin-dir adapters/claude-code"
     },
     {
       "name": "a11y-fixup: list worktrees",

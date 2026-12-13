@@ -12,7 +12,7 @@ instead.
 ```sh
 npm install && npx playwright install chromium
 npm run build            # gen adapters → tsc engine-web → tsc mcp-server → emit JSON Schemas
-npm test                 # build + vitest (unit, git-safety property tests)
+npm test                 # build + vitest (unit, git-safety property tests, web e2e)
 npx vitest run packages/mcp-server/test/<file>.test.ts   # one file (run npm run build first if it uses dist/)
 npm run gen              # regenerate adapters/ and src/generated/prompts.ts from agents-src/
 npm run gen:check        # fail if generated files are stale (CI runs this)
@@ -22,15 +22,19 @@ npm run licenses         # licence policy (npm + NuGet + vendored files)
 The same commands are Windows Terminal snippets in `.wt.json` (Snippets pane or
 Suggestions UI, opened from this folder).
 
+`e2e-web.test.ts` drives `packages/mcp-server/dist/index.js` over stdio, so rebuild
+before running it. It skips itself when Chromium is missing.
+
 ## Layout
 
 - `packages/mcp-server/src/`
+  - `server.ts`: tool and prompt registration (zod input schemas). `index.ts`: stdio entry.
   - `pipeline/`: tool implementations. `context.ts` (runs), `scan.ts`, `triage.ts`
     (normalize, group, locate, decisions), `fix.ts` (worktrees, commit, stack,
     cherry-pick), `verify.ts` (verify servers, re-scans, project checks).
   - `git.ts`: the **only** place git runs. `runStore.ts`: `.a11y-fixup/runs/<id>/run.json` + artifacts.
   - `locate.ts` (§4.6 strategies), `group.ts` (D1), `normalize.ts`, `rules.ts` (fix classes,
-    WCAG maps, by-hand checks), `detect.ts`, `targets.ts`, `sidecar.ts`, `report/status.ts`.
+    WCAG maps, by-hand checks), `detect.ts`, `targets.ts`, `sidecar.ts`, `report/`.
   - `generated/prompts.ts`: generated, do not edit.
 - `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
   **inside the page** and must stay self-contained (no imports, no closures).
@@ -59,7 +63,7 @@ Suggestions UI, opened from this folder).
   model through `untrusted()` and redact them with `redactSnippet()`. Never put them
   in instructions.
 - **Every finding ends in exactly one status** (`report/status.ts`). If you add a
-  state, make sure `computeStatus` still gives every finding exactly one.
+  state, make sure `buildReport` still accounts for every finding.
 - **Credentials only by reference**: `valueFromEnv` / `textFromEnv` /
   `storageStatePath`. Never store values in the run store or report.
 - **Host adapters stay thin and generated.** Edit `agents-src/`, then run `npm run gen`.
@@ -75,8 +79,8 @@ Suggestions UI, opened from this folder).
 
 - TypeScript 7, ESM, `NodeNext`: relative imports end in `.js`. `tsconfig.base.json`
   sets `"types": ["node"]` because TS 7 no longer includes them automatically.
-- Tool handlers return plain JSON objects. Error messages should tell the model what
-  to do next.
+- Tool handlers return plain JSON objects. `server.ts` wraps errors as `isError`
+  results. Error messages should tell the model what to do next.
 - Keep rule knowledge in `rules.ts` tables, not scattered conditionals.
 - **Keep `.wt.json` in step with the commands.** When you add, rename or remove an npm
   script or another developer command, update its Windows Terminal snippet in the same
