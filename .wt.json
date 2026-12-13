@@ -27,6 +27,11 @@
       "input": "npm run licenses\r"
     },
     {
+      "name": "a11y-fixup: list worktrees",
+      "description": "Show git worktrees, including any a11yfx fix worktrees a run left behind.",
+      "input": "git worktree list\r"
+    },
+    {
       "name": "a11y-fixup: clean build output",
       "description": "Remove dist/ from every workspace.",
       "input": "npm run clean\r"
