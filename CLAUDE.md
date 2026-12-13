@@ -10,8 +10,8 @@ instead.
 ## Commands
 
 ```sh
-npm install
-npm run build            # tsc mcp-server → emit JSON Schemas
+npm install && npx playwright install chromium
+npm run build            # tsc engine-web → tsc mcp-server → emit JSON Schemas
 npm test                 # build + vitest (unit tests)
 npx vitest run packages/mcp-server/test/<file>.test.ts   # one file (run npm run build first if it uses dist/)
 npm run licenses         # licence policy (npm + NuGet + vendored files)
@@ -25,6 +25,8 @@ Suggestions UI, opened from this folder).
 - `packages/mcp-server/src/`
   - `model.ts` (data model), `config.ts`, `rules.ts` (fix classes, WCAG maps, by-hand
     checks), `util/`.
+- `packages/engine-web/src/`: `scanWeb()` (Playwright + axe) and `hints.ts`, which runs
+  **inside the page** and must stay self-contained (no imports, no closures).
 
 ## Invariants (do not break)
 
@@ -46,3 +48,6 @@ Suggestions UI, opened from this folder).
   script or another developer command, update its Windows Terminal snippet in the same
   change. Safe, quick commands end in `\r` so they run at once; slow ones, ones that
   open windows or download packages, and ones that need an argument do not.
+- Fixtures are test data. Their violations are deliberate, and `expected.json`
+  records file and line, so update it if you edit a fixture.
+- Pin engine versions (axe-core). Moving a pin needs a fixture re-baseline (R14).

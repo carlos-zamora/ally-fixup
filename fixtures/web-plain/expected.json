@@ -1,0 +1,13 @@
+{
+  "description": "Known violations in the plain HTML fixture and where they come from. Used by the end-to-end test.",
+  "violations": [
+    { "route": "/", "ruleId": "html-has-lang", "file": "index.html", "line": 2 },
+    { "route": "/", "ruleId": "button-name", "file": "index.html", "line": 11 },
+    { "route": "/", "ruleId": "link-name", "file": "index.html", "line": 14 },
+    { "route": "/", "ruleId": "image-alt", "file": "index.html", "line": 18 },
+    { "route": "/", "ruleId": "color-contrast", "file": "index.html", "line": 19 },
+    { "route": "/checkout.html", "ruleId": "label", "file": "checkout.html", "line": 12 },
+    { "route": "/checkout.html", "ruleId": "label", "file": "checkout.html", "line": 13 },
+    { "route": "/checkout.html", "ruleId": "select-name", "file": "checkout.html", "line": 14 }
+  ]
+}

@@ -23,8 +23,9 @@ Detect → Triage → Map to source → Fix → Verify → Commit → Report
 
 ```sh
 npm install
+npx playwright install chromium
 npm run build            # compile TypeScript, emit JSON Schemas
-npm test                 # build, then unit tests
+npm test                 # build, then unit tests + web engine tests (real Chromium)
 npm run licenses         # licence policy: no GPL/AGPL in anything we ship
 ```
 
@@ -34,9 +35,11 @@ Snippets pane when you open a tab in this folder.
 | Path | What |
 |---|---|
 | `packages/mcp-server/` | TypeScript MCP server package: data model, config, rule tables, JSON Schemas |
+| `packages/engine-web/` | Playwright + axe-core runner and in-page source hints (React, Vue, Angular, Svelte) |
+| `fixtures/` | Deliberately inaccessible apps: plain HTML, React |
 | `.github/workflows/` | CI |
 
 ## Licence
 
-[MIT](LICENSE). Dependencies must be permissive, or weak copyleft used unmodified.
-CI enforces this with `npm run licenses`.
+[MIT](LICENSE). Dependencies are permissive, or weak copyleft used unmodified
+(axe-core, MPL-2.0). CI enforces this with `npm run licenses`.
