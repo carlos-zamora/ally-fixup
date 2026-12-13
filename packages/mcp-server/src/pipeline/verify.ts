@@ -28,7 +28,7 @@ import { logDecision, updateRun, writeArtifact, type RunState } from "../runStor
 import { getSidecar, type WinScanResult, type WinStep } from "../sidecar.js";
 import { launchWeb, listTargets, stopTarget } from "../targets.js";
 import { run as runProc } from "../util/proc.js";
-import { sha1 } from "../util/text.js";
+import { redactSnippet, sha1, untrusted } from "../util/text.js";
 import { requireRun, type RunRef } from "./context.js";
 
 // --- verify servers & locks -----------------------------------------------------
@@ -174,6 +174,11 @@ function compare(group: FixGroup, allOriginalIds: Set<string>, rescan: Finding[]
   return { remaining, introduced };
 }
 
+/** A finding's selector or UIA path for the model: built from the scanned app, so redacted and marked as data. */
+function scannedSelector(f: Finding) {
+  return untrusted(redactSnippet(f.location.selector ?? f.location.uiaPath));
+}
+
 function whereKeys(findings: Finding[]): Set<string> {
   return new Set(findings.map((f) => `${f.location.route ?? f.location.window}#${f.location.state ?? ""}`));
 }
@@ -277,8 +282,10 @@ async function verifyGroup(run: RunState, groupId: string) {
     mode: "isolated",
     clean: verification.clean,
     remaining: remaining.length,
-    introduced: rescan.findings.filter((f) => introduced.includes(f.id)).map((f) => ({ id: f.id, rule: f.ruleId, selector: f.location.selector ?? f.location.uiaPath })),
-    stillFailing: rescan.findings.filter((f) => remaining.includes(f.id)).map((f) => ({ id: f.id, rule: f.ruleId, selector: f.location.selector ?? f.location.uiaPath, failureSummary: f.failureSummary })),
+    introduced: rescan.findings.filter((f) => introduced.includes(f.id)).map((f) => ({ id: f.id, rule: f.ruleId, selector: scannedSelector(f) })),
+    stillFailing: rescan.findings
+      .filter((f) => remaining.includes(f.id))
+      .map((f) => ({ id: f.id, rule: f.ruleId, selector: scannedSelector(f), failureSummary: untrusted(redactSnippet(f.failureSummary, 600)) })),
     note: verification.note,
     next: verification.clean ? (commit ? "done" : "run_project_checks, then git_commit_fix") : "Send the remaining findings back to the fixer, or record a status with the reason.",
   };
@@ -364,7 +371,7 @@ async function verifyFinal(run: RunState) {
   return {
     scope: "final",
     remaining: remaining.length,
-    regressions: regressions.map((f) => ({ id: f.id, rule: f.ruleId, where: f.location.route ?? f.location.window, selector: f.location.selector ?? f.location.uiaPath })),
+    regressions: regressions.map((f) => ({ id: f.id, rule: f.ruleId, where: f.location.route ?? f.location.window, selector: scannedSelector(f) })),
     note: failed.length ? `Not re-scanned: ${failed.join("; ")}` : undefined,
   };
 }

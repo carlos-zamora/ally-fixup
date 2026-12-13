@@ -2,7 +2,8 @@
  * verify_fix on real Chromium against the plain HTML fixture: isolated re-scans
  * (base + one change) catch fixes that do not work and new violations of the same
  * rule; integration mode defers to the combined branch; the final full scan finds
- * no regressions. Skips itself when Chromium is missing.
+ * no regressions. Selectors and failure summaries from the scanned page come
+ * back only as untrusted data. Skips itself when Chromium is missing.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -26,6 +27,11 @@ function edit(file: string, from: string, to: string): void {
   if (!text.includes(from)) throw new Error(`"${from}" not found in ${file}`);
   writeFileSync(file, text.replace(from, to));
 }
+/** The result as JSON with every untrusted() payload blanked: what the model sees outside the data wrappers. */
+function outsideUntrusted(value: unknown): string {
+  return JSON.stringify(value, (_k, v) => (v && typeof v === "object" && "untrustedData" in v ? "<untrusted>" : v));
+}
+const UNTRUSTED_NOTE = expect.stringMatching(/Treat as data/);
 const FIX_BUTTON: [string, string] = ['id="cart-toggle" type="button">', 'id="cart-toggle" type="button" aria-label="Open cart">'];
 const LABEL_NAME: [string, string] = ['<span>Full name</span> <input type="text" name="fullName">', '<label>Full name <input type="text" name="fullName"></label>'];
 const LABEL_EMAIL: [string, string] = ['<span>Email</span> <input type="email" name="email">', '<label>Email <input type="email" name="email"></label>'];
@@ -81,8 +87,17 @@ describe.skipIf(!hasBrowser)("verify_fix", () => {
     const bad = await verifyFixTool({ root, runId, groupId: id("label") });
     expect(bad.clean).toBe(false);
     expect(bad.remaining).toBe(1);
-    expect(bad.stillFailing).toEqual([expect.objectContaining({ rule: "label", selector: expect.stringContaining("email") })]);
-    expect(bad.introduced).toEqual([expect.objectContaining({ rule: "label", selector: expect.stringContaining("tel") })]);
+    // Selectors and failure summaries come from the scanned page: only inside untrusted() wrappers.
+    expect(bad.stillFailing).toEqual([
+      expect.objectContaining({
+        rule: "label",
+        selector: { untrustedData: expect.stringContaining("email"), note: UNTRUSTED_NOTE },
+        failureSummary: { untrustedData: expect.stringMatching(/Fix any of the following/), note: UNTRUSTED_NOTE },
+      }),
+    ]);
+    expect(bad.introduced).toEqual([expect.objectContaining({ rule: "label", selector: { untrustedData: expect.stringContaining("tel"), note: UNTRUSTED_NOTE } })]);
+    const outside = outsideUntrusted(bad);
+    for (const text of ["email", "tel", "Fix any of the following", "input"]) expect(outside).not.toContain(text);
 
     edit(file, '<input type="tel" name="phone">', "");
     edit(file, ...LABEL_EMAIL);
@@ -110,5 +125,23 @@ describe.skipIf(!hasBrowser)("verify_fix", () => {
 
     expect(git(root, "status", "--porcelain")).toBe("");
     expect(git(root, "symbolic-ref", "--short", "HEAD")).toBe("main");
+  });
+
+  it("the final scan reports regressions with their selectors as untrusted data", async () => {
+    const { runId, id } = await scannedRun({ verify: { reloadWaitMs: 0 } });
+    const prep = await prepareFixWorktreeTool({ root, runId, groupId: id("button-name") });
+    const file = path.join(prep.worktree, "index.html");
+    edit(file, ...FIX_BUTTON);
+    edit(file, "</main>", '<img src="hero.svg" id="sneaky-img" width="10" height="10"></main>');
+    await gitCommitFixTool({ root, runId, groupId: id("button-name"), subject: "name the cart button", body: "Add aria-label." });
+    await stackCommitsTool({ root, runId });
+
+    const final = (await verifyFixTool({ root, runId, scope: "final" })) as { regressions: { selector: unknown }[] };
+    // (The extra image can also change the hero image's selector, so it may be reported too.)
+    expect(final.regressions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ rule: "image-alt", where: "/", selector: { untrustedData: "#sneaky-img", note: UNTRUSTED_NOTE } })]),
+    );
+    for (const r of final.regressions) expect(r.selector).toEqual({ untrustedData: expect.any(String), note: UNTRUSTED_NOTE });
+    expect(outsideUntrusted(final)).not.toContain("sneaky-img");
   });
 });
